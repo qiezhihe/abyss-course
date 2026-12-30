@@ -1,5 +1,5 @@
 "use strict";
-const $=q=>document.querySelector(q),modal=$("#modal"),page=$("#page");
+const $=(q:string)=>document.querySelector<HTMLElement>(q),modal=$("#modal") as HTMLDialogElement,page=$("#page");
 const webArt=(path)=>abyssWebMedia.url("assets/"+path+".webp");
 function actorPortrait(path,index){
  const [width,height,cells]=actorCels[path.slice(7)];
@@ -59,10 +59,10 @@ async function playHexes(ids,token){
 let selected=null,spinTimer=null,feedback="";
 function msg(t){tavernAudio.play("warn");$("#toast").textContent=t;$("#toast").classList.add("on");clearTimeout(msg.timer);msg.timer=setTimeout(()=>$("#toast").classList.remove("on"),2100)}
 modal.addEventListener("click",e=>{
- if(!e.target.isConnected)return;
+ if(!(e.target as Node).isConnected)return;
  if(!modal.classList.contains("hero-open")&&!modal.classList.contains("battle-person"))return;
  const surfaces=modal.classList.contains("hero-open")?page.querySelectorAll(".hero-rail,.hero-imprint"):[page];
- const inside=Array.from(surfaces).some(el=>{const r=el.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom});
+ const inside=Array.from<Element>(surfaces).some(el=>{const r=el.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom});
  if(e.detail&& !inside)closePage()
 });
 let backPanel=null;
@@ -128,7 +128,7 @@ function setCaptain(i){if(s.captain!=null||!captains[i])return;s.captain=i;taver
 function honorPage(group=0,selectedId){
  const entries=chronicle.filter(entry=>entry.group===group);
  const entry=entries.find(item=>item.id===selectedId)??entries[0];
- const active=document.activeElement?.dataset.chronicleId;
+ const active=(document.activeElement as HTMLElement)?.dataset.chronicleId;
  const progress=chronicleValue(entry),rank=chronicleRanks(entry);
  const next=entry.targets[rank],limit=entry.targets.at(-1);
  const finished=chronicle.filter(item=>chronicleRanks(item)===item.targets.length).length;
@@ -144,7 +144,7 @@ function honorPage(group=0,selectedId){
  const listScroll=page.querySelector(".chronicle-timeline")?.scrollTop??0;
  pop("远征纪事",'<div class="chronicle"><p class="chronicle-summary">成就完成 '+finished+'/'+chronicle.length+'　·　里程碑 '+earned+'/'+total+'　·　最高通关 '+profile.best+' 波</p>'+'<div class="chronicle-tabs" aria-label="成就类别">'+tabs+'</div><div class="chronicle-layout"><section class="chronicle-detail"><h3>'+entry.title+'</h3><p>'+entry.goal+'</p><p class="chronicle-progress">纪录 '+progress+(next?"　/　下一阶 "+next:"　·　已完成")+'</p><progress aria-label="当前成就进度" max="'+(next??limit)+'" value="'+Math.min(progress,next??limit)+'"></progress><ol class="chronicle-milestones">'+milestones+'</ol>'+(rank&&entry.story?'<blockquote>'+entry.story+'</blockquote>':"")+(entry.reward?'<p class="chronicle-reward">'+entry.reward+'</p>':"")+'</section><div class="chronicle-timeline" aria-label="成就时间线">'+timeline+'</div></div></div>');
  if(selectedId)page.querySelector(".chronicle-timeline").scrollTop=listScroll;
- if(active)page.querySelector('[data-chronicle-id="'+active+'"]')?.focus({preventScroll:true});
+ if(active)page.querySelector<HTMLElement>('[data-chronicle-id="'+active+'"]')?.focus({preventScroll:true});
 }
 function captainPanel(){
  if(s.captain==null)return btn("选择领队","captainSelect()");
@@ -464,13 +464,13 @@ function promotionFigures(h,p){
  function preview(rank){
   const form=promotionFigure(h,p,rank);
   display.innerHTML=promotionImage(form,"promotion-standing")+'<small>'+promotionName(form)+' · '+rank+' 转</small>';
-  for(const button of container.children)button.setAttribute("aria-pressed",String(Number(button.dataset.rank)===rank));
+  for(const button of container.children)button.setAttribute("aria-pressed",String(Number(button.getAttribute("data-rank"))===rank));
  }
  for(let rank=1;rank<=4;rank++){
   const form=promotionFigure(h,p,rank),current=mastery(h)===rank&&h.path===p;
   const button=document.createElement("button");
   button.type="button";
-  button.dataset.rank=rank;
+  button.dataset.rank=String(rank);
   button.innerHTML=promotionImage(form,"promotion-thumb")+'<span>'+promotionName(form)+'</span><small>'+rank+' 转 · Lv.'+rank*4+(current?' · 当前':'')+'</small>';
   button.onclick=()=>preview(rank);
   container.append(button);
@@ -513,7 +513,7 @@ function shop(){dockShop("酒馆柜台",(armoryOpen()?btn("装备商城 · "+syn
 function reserve(i){s.held=s.held===i?-1:i;update();shop()}
 function refreshShop(){if(!s.bell)return msg("击败首领可得摇铃券");s.bell--;tavernAudio.play("bell");restock();update();shop()}
 function sell(i){if(!s.equipment[i]||!canChangeEquipment(i))return;tavernAudio.play("coin");s.ticket+=Math.floor(s.equipment.splice(i,1)[0].price/2);update();shop()}
-function canChangeEquipment(slot,item){
+function canChangeEquipment(slot,item?){
  const next=s.equipment.filter((_,i)=>i!==slot);
  if(item)next.push(item);
  if(active().length<=deploymentLimit(next))return true;
@@ -599,13 +599,13 @@ function mountMap(){
   disposed=true;observer.disconnect();cancelAnimationFrame(pending);
   arena.dispose();mountMap.dispose=mountMap.repaint=null;
  };
- for(const im of new Set(w.allies.concat(w.enemies).map(motionImage))){
+ for(const im of new Set<HTMLImageElement>(w.allies.concat(w.enemies).map(motionImage))){
   for(const layer of [im,im.lining])if(layer&&!layer.complete)layer.addEventListener("load",paint,{once:true});
  }
  paint();
  bindDevourDrag(panel,c,arena);
  mountMap.revealRecruit=h=>{paint();return arena.positionOf(h.pos)};
- for(const figure of panel.querySelectorAll("[data-figure]")){
+ for(const figure of panel.querySelectorAll<HTMLElement>("[data-figure]")){
   const h=who(Number(figure.dataset.figure));
   if(w.waitingRecruits?.has(h.uid))figure.closest("button").classList.add("awaiting-recruit");
   arena.drawCarriedHero(figure,h);
@@ -617,7 +617,7 @@ function mountMap(){
 function toggleDragMode(){s.dragMode=s.dragMode==="absorb"?"move":"absorb";selected=null;update()}
 function absorbPreview(material,receiver){
  const gain=material.r+1+Math.floor(material.xp*.75);
- const choices=[{label:"只获得经验",apply(){}}];
+ const choices:{label:string;apply:()=>void;old?:any;skill?:any}[]=[{label:"只获得经验",apply(){}}];
  for(const skill of receiver.god!=null?[]:material.bs){
   if(owners[skill.id]>=0&&owners[skill.id]!==receiver.c)continue;
   const same=receiver.bs.find(b=>b.id===skill.id);
@@ -628,7 +628,7 @@ function absorbPreview(material,receiver){
  }
  const options=choices.map((choice,i)=>'<label class="devour-option"><input type="radio" name="absorbSkill" value="'+i+'" '+(i===0?'checked':'')+'>'+choice.label+(choice.old?compareEffects(skillName(choice.old),skillName(choice.skill)):choice.skill?' · '+skillName(choice.skill):'')+(choice.skill?'<small class="skill-desc">'+skillDescription(choice.skill)+'</small>':'')+'</label>').join("");
  pop("确认吸收",'<p>消耗 '+hn(material)+'，让 '+hn(receiver)+' 获得 '+gain+' 点培养经验。</p>'+options+'<p>未继承的技能随源英雄消失。</p><button id="confirm-absorb" class="gold">确认吸收</button>');
- const confirm=$("#confirm-absorb");
+ const confirm=$("#confirm-absorb") as HTMLButtonElement;
  let confirmationPointer=null;
  confirm.onpointerdown=e=>{if(e.isPrimary&&e.button===0)confirmationPointer=e.pointerId};
  confirm.onpointercancel=()=>{confirmationPointer=null};
@@ -638,7 +638,7 @@ function absorbPreview(material,receiver){
   if(!intentional||!modal.open||!confirm.isConnected)return;
   if(s.phase!=="prep"||who(material.uid)!==material||who(receiver.uid)!==receiver||material===receiver)return;
   const alreadyEligible=canPromote(receiver);
-  const choice=choices[page.querySelector('input[name="absorbSkill"]:checked')?.value];
+  const choice=choices[page.querySelector<HTMLInputElement>('input[name="absorbSkill"]:checked')?.value];
   if(!choice)return;
   confirm.disabled=true;
   choice.apply();
@@ -660,7 +660,7 @@ function bindDevourDrag(panel,canvas,arena){
  function at(e,exact=false){
    const el=document.elementFromPoint(e.clientX,e.clientY);
    if(el===canvas){return arena.pickUnit(e)?.h??(exact?null:s.heroes.find(h=>h.pos===arena.pickSlot(e)))}
-   const button=el?.closest("[data-position],[data-hero]");
+   const button=el?.closest<HTMLElement>("[data-position],[data-hero]");
    if(button&&panel.contains(button))return button.dataset.hero?who(+button.dataset.hero):s.heroes.find(h=>h.pos===+button.dataset.position)
  }
  function dropAt(e){
@@ -674,7 +674,7 @@ function bindDevourDrag(panel,canvas,arena){
      const pos=arena.pickSlot(e,.32)??arena.pickSlot(foot)??arena.pickSlot(e);
      return {pos,target:pos===null?null:s.heroes.find(h=>h.pos===pos)}
    }
-   const seat=el?.closest("[data-position]");
+   const seat=el?.closest<HTMLElement>("[data-position]");
    return {pos:seat&&panel.contains(seat)?Number(seat.dataset.position):null,target:at(e)}
  }
  let drag=null,ghost=null,suppress=false;
@@ -732,11 +732,11 @@ function bindDevourDrag(panel,canvas,arena){
 
 function dockShop(title,body){
  closePage();const rail=$("#operations");if(!rail)return pop(title,body);
- rail.querySelector(".columns").hidden=true;
- let view=rail.querySelector("#shopView");if(!view){view=document.createElement("section");view.id="shopView";view.className="panel";rail.insertBefore(view,rail.querySelector(".columns"))}
+ rail.querySelector<HTMLElement>(".columns").hidden=true;
+ let view=rail.querySelector("#shopView");if(!view){view=document.createElement("section");view.id="shopView";view.className="panel";rail.insertBefore(view,rail.querySelector<HTMLElement>(".columns"))}
  view.innerHTML='<div class="head"><h2>'+title+'</h2>'+btn("回摇奖机","returnToReels()")+'</div>'+body
 }
-function returnToReels(){const rail=$("#operations");rail.querySelector("#shopView")?.remove();rail.querySelector(".columns").hidden=false}
+function returnToReels(){const rail=$("#operations");rail.querySelector("#shopView")?.remove();rail.querySelector<HTMLElement>(".columns").hidden=false}
 
 
 
@@ -759,7 +759,7 @@ function showStartMenu(){
  mountMap.dispose?.();tavernAudio.setTheme("folk_round");
  document.body.classList.add("title-screen");
  warmScene(["scene"],()=>document.body.classList.contains("title-screen"));
- $("#game").innerHTML='<section class="title-menu"><small>THE ABYSS TAVERN</small><h2>深渊酒馆</h2>'+btn("新游戏","requestNewRun()","gold")+btn("远征成就","honorPage()")+'<button onclick="enterLoadedWeb()" '+(s?'':'disabled')+'>继续游戏'+(s?' · 第 '+s.wave+' 波':'')+'</button>'+btn("远征档案","window.openCourse()")+btn("战术演练","window.openCourse(true)")+tavernAudio.button()+btn("音乐署名","musicCredits()") + '<small class="game-version">v'+document.querySelector('meta[name="game-version"]').content+'</small></section>'
+ $("#game").innerHTML='<section class="title-menu"><small>THE ABYSS TAVERN</small><h2>深渊酒馆</h2>'+btn("新游戏","requestNewRun()","gold")+btn("远征成就","honorPage()")+'<button onclick="enterLoadedWeb()" '+(s?'':'disabled')+'>继续游戏'+(s?' · 第 '+s.wave+' 波':'')+'</button>'+btn("远征档案","window.openCourse()")+btn("战术演练","window.openCourse(true)")+tavernAudio.button()+btn("音乐署名","musicCredits()") + '<small class="game-version">v'+document.querySelector<HTMLMetaElement>('meta[name="game-version"]').content+'</small></section>'
 }
 function requestNewRun(){
  if(s){pop("开始新的远征？","<p>新游戏会替换当前远征。成就与最高通关记录保留。</p>"+btn("开始新游戏","startFresh()","gold"));return}startFresh()
@@ -787,9 +787,9 @@ function enterLoadedWeb(){if(s)return loadWebScene(enterRun)}
 async function loadWebScene(onReady){
  if(enteringWeb||!s)return;
  if(abyssWebMedia.ready()){onReady();return}
- const cover=$("#entry-loader"),bar=$("#entry-progress"),caption=$("#entry-caption");
- const retry=$("#entry-retry"),back=$("#entry-back"),scene=document.querySelector("main"),header=document.querySelector("body > header");
- const focus=document.activeElement;
+ const cover=$("#entry-loader"),bar=$("#entry-progress") as HTMLProgressElement,caption=$("#entry-caption");
+ const retry=$("#entry-retry"),back=$("#entry-back"),scene=document.querySelector("main"),header=document.querySelector<HTMLElement>("body > header");
+ const focus=document.activeElement as HTMLElement;
  enteringWeb=true;
  retry.hidden=back.hidden=true;
  showEntryRunes(0);cover.hidden=false;cover.focus({preventScroll:true});bar.max=1;bar.value=0;
@@ -826,7 +826,7 @@ window.addEventListener("keydown",event=>{
  if(event.key!=="Escape")return;
  event.preventDefault();event.stopImmediatePropagation();
  if(event.repeat||enteringWeb)return;
- const dialog=document.querySelector("#menu-confirm");
+ const dialog=document.querySelector<HTMLDialogElement>("#menu-confirm");
  if(dialog.open){tavernAudio.play("back");dialog.close();return}
  if(modal.open&&modal.dataset.closable==="true"){tavernAudio.play("back");if(backPanel)backPanel();else closePage();return}
  if(document.body.classList.contains("title-screen"))return;
@@ -856,10 +856,10 @@ function openingScene(){
   warmScene(captains.map((_,i)=>"captain-"+i),()=>!!$("#opening-film"));
   $("#game").innerHTML='<section id="opening-film" aria-label="雨夜来信"><div class="film-tools">'+btn("跳过序章","advanceIntro(true)")+'</div><div class="film-caption" aria-live="polite"></div></section>';
   scene=$("#opening-film");
-  scene.onclick=e=>{if(!e.target.closest("button")&&s.introStep!==2)advanceIntro()};
+  scene.onclick=e=>{if(!(e.target as Element).closest("button")&&s.introStep!==2)advanceIntro()};
  }
  scene.querySelector(".film-caption").innerHTML='<b>'+name+'</b><p>'+(i===2?'（门外又传来三短一长的敲门声。）':line)+'</p><div class="film-actions">'+actions+'</div>';
- scene.querySelector(".film-actions button").focus({preventScroll:true});
+ scene.querySelector<HTMLButtonElement>(".film-actions button").focus({preventScroll:true});
 }
 function advanceIntro(skip=false){if(!Number.isInteger(s.introStep))return;if(skip||s.introStep===5){delete s.introStep;save();closePage();enterRun();return}s.introStep++;save();openingScene()}
 

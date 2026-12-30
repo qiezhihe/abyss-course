@@ -76,7 +76,7 @@ function makeWorld(){
  const enemies=foes().map(spawnEnemy);
  const encounter=bossEncounter(s.wave),boss=enemies.find(u=>u.boss);
  if(boss){boss.encounter=encounter;boss.name=encounter.title;}
- return {charges:s.resonance.slice(),rescue:equipN(4),nails:equipN(5),drums:equipN(7),timers:[],allies,enemies,syn,t:0,shots:[],effects:[],saved:false,spawnEnemy,bossWave:encounter?s.wave:null,bossCastAt:encounter?.summon?2.4:3,paused:false,speed:1,focus:null,acc:0}
+ return {prep:false,waitingRecruits:undefined,charges:s.resonance.slice(),rescue:equipN(4),nails:equipN(5),drums:equipN(7),timers:[],allies,enemies,syn,t:0,shots:[],effects:[],saved:false,spawnEnemy,bossWave:encounter?s.wave:null,bossCastAt:encounter?.summon?2.4:3,paused:false,speed:1,focus:null,acc:0}
 }
 const attackCues=["bladeRush","stringSnap","emberCast","radiantCast"];
 const impactCues=["steelHit","shaftHit","emberHit","radiantHit"];
@@ -174,7 +174,7 @@ function tickGear(w,dt){
    }
    if(id===20){
     const before=u.stat.dmg;
-    for(const enemy of lockingEnemies(w,u))hit(u,enemy,u.atk*.4,"#ff8844",false,true,null,true);
+    for(const enemy of lockingEnemies(w,u))hit(u,enemy,u.atk*.4,"#ff8844",false,true,null);
     if(u.stat.dmg>before)gearPulse(w,u,id,"strike",0,"灼烧 "+Math.round(u.stat.dmg-before));
    }
    if(id===22)gearRestore(w,u,u,id,.01*Math.min(5,lockingEnemies(w,u).length));
@@ -584,15 +584,15 @@ function mountBattleBook(panel,w,fighting){
   rows.innerHTML=(previous?'<small>第 '+previous.wave+' 波</small>':'')+combatRows(previous?.stats??w.allies.map(u=>({name:u.name,...u.stat})),mode);
  }
  for(const [id,label] of choices){if(choices.length===1)break;const button=document.createElement("button");button.textContent=label;tabs.append(button);button.onclick=()=>{mode=id;selectTab();render()}}
- function selectTab(){[...tabs.children].forEach((b,i)=>b.setAttribute("aria-pressed",choices[i][0]===mode))}
+ function selectTab(){[...tabs.children].forEach((b,i)=>b.setAttribute("aria-pressed",String(choices[i][0]===mode)))}
  selectTab();book.ontoggle=()=>{if(book.open)render()};
  return time=>{if(fighting&&book.open&&mode!=="bond"&&time>=next){render();next=time+350}};
 }
 function launchBattle(){
  if(typeof mountMap!=="undefined")mountMap.dispose?.();
  const boss=foes().find(enemy=>enemy.boss);
- tavernAudio.setTheme(boss?"boss_"+String(boss.icon).padStart(2,"0"):"cellar_clash");closePage();s.phase="battle";save();world=makeWorld();let w=world;let panel=document.querySelector("#mapPanel");if(!panel){mountMap();panel=document.querySelector("#mapPanel")}for(const child of panel.parentElement.children)child.hidden=child!==panel;
- panel.querySelector(".bench").hidden=true;panel.querySelector("h2").textContent="第 "+s.wave+" 波 · 交战";document.querySelector("#waveControls").innerHTML='<button id="pause">暂停观察</button> <button id="speed">1×</button>';let c=document.querySelector("#field");document.querySelector("#inspection").textContent="点选角色查看战况";document.querySelector("#pause").onclick=e=>{w.paused=!w.paused;e.target.textContent=w.paused?"继续战斗":"暂停观察"};document.querySelector("#speed").onclick=e=>{w.speed=3-w.speed;e.target.textContent=w.speed+"×"};const refreshBook=mountBattleBook(panel,w,true);const arena=createArena(c,w);c.onclick=e=>{let u=arena.pickUnit(e);if(!u)return;w.focus=u;let paused=w.paused;w.paused=true;const info='<p>生命 '+Math.ceil(u.hp)+' / '+Math.ceil(u.max)+'　攻击 '+Math.round(u.atk)+'　护甲 '+Math.round(u.armor)+'　护盾 '+Math.ceil(u.barrier)+'　射程 '+u.range+' 格</p>'+gearReadout(u).map(t=>'<p>'+t+'</p>').join("");pop(u.name,u.h?.god!=null?mythDetails(u.h,info):info+(u.h?'<p>'+hs(u.h)+'</p><p>'+talents[idOf(u.h)]+'</p>'+u.h.bs.map(skillTag).join(""):'<p>当前目标　'+(u.target?.name||"等待接敌")+'</p>'));modal.classList.add("battle-person");modal.addEventListener("close",()=>{w.paused=paused},{once:true})};
+ tavernAudio.setTheme(boss?"boss_"+String(boss.icon).padStart(2,"0"):"cellar_clash");closePage();s.phase="battle";save();world=makeWorld();let w=world;let panel=document.querySelector("#mapPanel");if(!panel){mountMap();panel=document.querySelector("#mapPanel")}for(const child of panel.parentElement.children)(child as HTMLElement).hidden=child!==panel;
+ panel.querySelector<HTMLElement>(".bench").hidden=true;panel.querySelector("h2").textContent="第 "+s.wave+" 波 · 交战";document.querySelector("#waveControls").innerHTML='<button id="pause">暂停观察</button> <button id="speed">1×</button>';let c=document.querySelector<HTMLCanvasElement>("#field");document.querySelector("#inspection").textContent="点选角色查看战况";document.querySelector<HTMLElement>("#pause").onclick=e=>{w.paused=!w.paused;(e.target as HTMLElement).textContent=w.paused?"继续战斗":"暂停观察"};document.querySelector<HTMLElement>("#speed").onclick=e=>{w.speed=3-w.speed;(e.target as HTMLElement).textContent=w.speed+"×"};const refreshBook=mountBattleBook(panel,w,true);const arena=createArena(c,w);c.onclick=e=>{let u=arena.pickUnit(e);if(!u)return;w.focus=u;let paused=w.paused;w.paused=true;const info='<p>生命 '+Math.ceil(u.hp)+' / '+Math.ceil(u.max)+'　攻击 '+Math.round(u.atk)+'　护甲 '+Math.round(u.armor)+'　护盾 '+Math.ceil(u.barrier)+'　射程 '+u.range+' 格</p>'+gearReadout(u).map(t=>'<p>'+t+'</p>').join("");pop(u.name,u.h?.god!=null?mythDetails(u.h,info):info+(u.h?'<p>'+hs(u.h)+'</p><p>'+talents[idOf(u.h)]+'</p>'+u.h.bs.map(skillTag).join(""):'<p>当前目标　'+(u.target?.name||"等待接敌")+'</p>'));modal.classList.add("battle-person");modal.addEventListener("close",()=>{w.paused=paused},{once:true})};
  let prev=performance.now();function frame(t){if(w!==world)return;
  if(!arena.loaded()){
   prev=t;arena.paint(0);raf=requestAnimationFrame(frame);return;

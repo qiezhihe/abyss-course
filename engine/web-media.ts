@@ -1,7 +1,7 @@
 "use strict";
 // Download packed media once per tab. Keep compressed bytes; bitmaps are
 // allowed to leave the encounter cache on memory-constrained phones.
-globalThis.abyssWebMedia=(()=>{
+const mediaLoader=(()=> {
  const slots=(n,fn)=>Array.from({length:n},(_,i)=>fn(i));
  const variants=["brewer","guard","ritual","summoner"];
  const clipKeys=[...variants,"e16"];
@@ -61,3 +61,5 @@ globalThis.abyssWebMedia=(()=>{
  }
  return {entries,url,load,ready:()=>bank.size===entries.length};
 })();
+
+globalThis.abyssWebMedia=mediaLoader;

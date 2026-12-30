@@ -1,6 +1,6 @@
 # 深渊酒馆 · 雨夜招募录
 
-邓家荣　2024034743045　单人课程设计　v2.0.0
+邓家荣　2024034743045　单人课程设计　v2.1.0
 
 [在线游戏](https://patch.gg/play/qiezhihe/abyss-course)　[设计报告 PDF](docs/report.pdf)　[设计报告 Word](docs/report.docx)　[两分钟演示](docs/demo.mp4)
 
@@ -37,9 +37,9 @@ MYSQL_PASSWORD=your_local_password
 
 ## 工程与验证
 
-- public/ 保存原项目 JavaScript 引擎及主游戏资源，来自原项目提交 c87897e。主战斗在客户端运行，结算派发 expedition-result 事件。保留作者游戏音效与战斗曲目，课程版未打包原菜单第三方音乐。
+- engine/ 为从原项目 c87897e 迁移的 TypeScript 游戏引擎，public/ 保存游戏资源。使用 npm run engine 可独立编译，启动及测试时会自动生成 public/engine.js。主战斗在客户端运行，结算派发 expedition-result 事件。保留作者游戏音效与战斗曲目，课程版未打包原菜单第三方音乐。
 - frontend/main.tsx 隔离原版样式。frontend/Archive.tsx 使用 React 管理远征档案并挂载 Vue 图表，frontend/Analysis.tsx 用 shallowRef 同步队伍。frontend/records.ts 保留最近 30 场远征，frontend/storage.ts 通过 IndexedDB 保留最近 20 场演练。
 - shared/ 定义数据和算法。backend/http.ts 提供本地 API，backend/room.ts 提供 Patch 房间服务。仅演练由后端计算整场胜负，主游戏接收战报并校验汇总。网络失败时降级到本机处理。
 - npm test 运行 Vitest。8 个自定义 UI 组件均有直接用例，另有 5 项规则和存储测试。组件测试率按有直接测试的组件数除以组件总数计算，和行覆盖率不同。
-- npm run build 执行类型检查、Vite 打包与服务端编译。旧版脚本按顺序作为静态文件复制。Patch 发布前执行 pch validate、pch check 和沙箱实际出战。
-- 课程演示为实机截图与战斗片段的中文字幕剪辑，无配音。报告中说明了开发工具及辅助方式。
+- npm run build 执行类型检查、Vite 打包与服务端编译。引擎按 engine/tsconfig.json 声明的依赖顺序编译，前后端业务模块开启 strict。Patch 发布前执行 pch validate、pch check 和沙箱实际出战。
+- 课程演示记录 2.0.0 的游戏流程，2.1.0 迁移引擎语言后复测了同样的流程。演示为实机截图与战斗片段的中文字幕剪辑，无配音。报告中说明了开发工具及辅助方式。

@@ -34,7 +34,7 @@ const abyssEntryLoader=(()=>{
   const canDecode=typeof image?.decode==="function";
   if(image?.naturalWidth&&!canDecode)return Promise.resolve(true);
   if(!image||(image.complete&&!image.naturalWidth))return Promise.resolve(false);
-  return new Promise(resolve=>{
+  return new Promise<boolean>(resolve=>{
    let timer,done=false;
    const end=ok=>{
     if(done)return;
@@ -54,7 +54,7 @@ const abyssEntryLoader=(()=>{
   });
  }
  function afterPaint(frame){
-  return new Promise(resolve=>{
+  return new Promise<void>(resolve=>{
    let seen=false;
    const done=()=>{if(seen)return;seen=true;clearTimeout(fallback);resolve()};
    const fallback=setTimeout(done,120);
@@ -75,7 +75,7 @@ const abyssEntryLoader=(()=>{
     if(!stopped){checked++;loaded+=Number(ok);post()}
    }
   }
-  await Promise.race([Promise.all(Array.from({length:Math.min(limit,total)},job)),new Promise(resolve=>{
+  await Promise.race([Promise.all(Array.from({length:Math.min(limit,total)},job)),new Promise<void>(resolve=>{
    timer=setTimeout(()=>{timedOut=true;resolve()},options.timeout??5200);
   })]);
   stopped=true;clearTimeout(timer);

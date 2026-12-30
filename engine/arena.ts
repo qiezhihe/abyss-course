@@ -66,7 +66,7 @@ function denPose(walking,clock,age,hitAge,dead){
  if(age>=.53&&age<1.05)return ["den3",Math.floor((age-.53)*8/.52)];
  return ["den0",Math.floor(Math.max(0,clock)*2)%4];
 }
-function enemyPortrait(u){
+function enemyPortrait(u):SpriteRef{
  if(denEnemy(u))return ["frames/den0",8*u.icon,8,8];
  return u.variant?["enemies/new-"+u.variant,0,1,1]:u.boss?["enemy",u.icon,4,4]:["enemies/"+enemyArtKey(u)+"-portrait",0,1,1];
 }
@@ -207,7 +207,7 @@ function paintCombatPhase(ctx,row,column,x,y,size,angle=0,opacity=1,enemy=false)
  ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.globalAlpha*=opacity;
  ctx.drawImage(atlas,column*cell,row*cell,cell,cell,-size/2,-size/2,size,size);ctx.restore();
 }
-function effectRow(source,skill,healing){
+function effectRow(source,skill?,healing?){
  if(healing)return 3;
  if(skill!=null && spellMotifs[skill])return Math.min(3,1+Math.floor(skill/4));
  return source?.h?.c??(source?.shooter?1:0);
@@ -330,7 +330,7 @@ function releaseTip(h,x,y,size,facing,tilt=0,quick=false){
  const dx=(u-.5)*w*scale*facing*size,dy=((v*height-foot)*scale+.014)*size;
  return {x:x+dx*Math.cos(tilt)-dy*Math.sin(tilt),y:y+dx*Math.sin(tilt)+dy*Math.cos(tilt)};
 }
-function shotOrigin(e,source,b,fallback,width,height){
+let shotOrigin=function(e,source,b,fallback,width,height){
  if(!e.muzzle){
   const chained=e.originUnit&&e.originUnit!==e.source;
   const tip=(!chained&&source?.weapon)||source?.chest||fallback;
@@ -352,7 +352,7 @@ function projectileCenterFraction(progress,size,distance){
 // Sprite anchors are screen-space and include the actor's current recoil and
 // frame tilt. If its image hasn't rendered, estimate the body from its feet,
 // not the grid centre/feet as a hit location.
-function combatEffectAnchor(actor,unit,project,sizeOf,torsoOf,fallback){
+function combatEffectAnchor(actor,unit,project,sizeOf,torsoOf,fallback?){
  if(actor?.chest&&Number.isFinite(actor.chest.x)&&Number.isFinite(actor.chest.y))return actor.chest;
  if(!unit)return fallback??project(1,4);
  const feet=project(unit.px??unit.x,unit.py??unit.y);
@@ -579,7 +579,7 @@ function cleanLaunchCel(h,shotAge,walking){
  return shotAge<.54?cels[Math.min(2,Math.floor(shotAge/.18))]:
   key==="h14"&&shotAge<.96?23:null;
 }
-function battleMotion(ctx,h,x,y,size,time,walking,elapsed,wind,quick=false,shotAge=-1){
+let battleMotion=function(ctx,h,x,y,size,time,walking,elapsed,wind,quick=false,shotAge=-1,unit=null){
  const clear=cleanLaunchCel(h,shotAge,walking);
  if(clear!==null)return paintHeroCel(ctx,h,clear,x,y,size,true);
  const recovery=.53;
@@ -881,11 +881,11 @@ function prepareBossVfx(){
    g.save();g.translate(tile*d,row*d);g.beginPath();g.rect(0,0,d,d);g.clip();
    const rand=bossFxRng(row*7299+tile*2029+71);
    if(tile<3){
-    const points=[[8,34],[4+rand()*7,19],[15+rand()*6,8],[26+rand()*9,5+rand()*9],[42,17+rand()*6],[40-rand()*5,36],[24,43],[12,41]];
+    const points:[number,number][]=[[8,34],[4+rand()*7,19],[15+rand()*6,8],[26+rand()*9,5+rand()*9],[42,17+rand()*6],[40-rand()*5,36],[24,43],[12,41]];
     const body=g.createLinearGradient(7,40,36,7);
     body.addColorStop(0,"#19171e");body.addColorStop(.53,c[0]);body.addColorStop(1,c[1]);
     poly(points);g.fillStyle=body;g.fill();
-    const a=[22+rand()*7,22+rand()*9];
+    const a:[number,number]=[22+rand()*7,22+rand()*9];
     poly([points[3],points[4],points[5],points[6],a]);g.fillStyle=spirit?"#253449c2":"#1e1821d6";g.fill();
     const facet=g.createLinearGradient(7,29,26,10);
     facet.addColorStop(0,c[3]+"38");facet.addColorStop(1,c[2]+"e5");
@@ -1288,7 +1288,7 @@ function createArena(canvas,w){
   if(known.has(u))return;
   known.add(u);
 
-  const a={u,swings:u.swings,hp:u.hp,attack:-2,impact:-2,box:null,walk:null,motion:motionImage(u),stride:{u,walking:true},swing:{u,attacking:true}};
+  const a={attackScales:undefined,footAnchors:undefined,attackScaleCurve:undefined,u,swings:u.swings,hp:u.hp,attack:-2,impact:-2,box:null,walk:null,motion:motionImage(u),stride:{u,walking:true},swing:{u,attacking:true}};
   units.push(a);actorByUnit.set(u,a);
   const atlasPath=a.motion.assetSource??a.motion.src.match(/(?:^|\/)assets\/(.+)$/)?.[1];
   a.attackScales=attackScales[atlasPath];
@@ -1575,7 +1575,7 @@ function createArena(canvas,w){
   a.box=[x-size*.36,top,size*.72,size]
  }
  let pausedDraw=-Infinity,pausedTime=-1,pausedFocus=null;
- function paint(){
+ function paint(_dt?:number){
   if(w.paused&&!geometryDirty){
    const stamp=performance.now();
    if(pausedTime===w.t&&pausedFocus===w.focus&&stamp-pausedDraw<150)return;
@@ -1865,7 +1865,7 @@ function mythTile(ctx,id,n,x,y,size,alpha=1,angle=0,reverse=false){
 }
 function drawMythSequence(ctx,c,id,a,point,H,age,t){
  const pos=e=>point(e.px??e.x,e.py??e.y);
- const tile=(n,x,y,d,opacity,angle,flip)=>mythTile(ctx,id,n,x,y,d*H,opacity,angle,flip);
+ const tile=(n,x,y,d,opacity,angle?,flip?)=>mythTile(ctx,id,n,x,y,d*H,opacity,angle,flip);
  const center=point(c.x,c.y),sun={x:center.x,y:Math.max(.15*H,center.y-.48*H)};
  if(id===4){
   tile(8+Math.min(3,Math.floor(age*5)),sun.x,sun.y,.39,Math.min(age*5,(.36-t)*3),age*.68);

@@ -1,0 +1,31 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "none",
+    "types": [],
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "skipLibCheck": true,
+    "noEmitOnError": true,
+    "outFile": "../public/engine.js"
+  },
+  "files": [
+    "globals.d.ts",
+    "platform.ts",
+    "audio.ts",
+    "web-media.ts",
+    "chronicle.ts",
+    "game.ts",
+    "skills.ts",
+    "arena.ts",
+    "combat-rules.ts",
+    "battle.ts",
+    "reviewed-motion.ts",
+    "preload.ts",
+    "ui.ts",
+    "layout.ts"
+  ]
+}

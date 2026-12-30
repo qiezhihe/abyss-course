@@ -15,26 +15,26 @@ function scheduleFit(){if(!fitRequest)fitRequest=requestAnimationFrame(()=>{fitR
 function fitScreen(){
  const {width,height}=globalThis.tavernViewport?.()??{width:innerWidth,height:innerHeight};
  const narrow=width<650;
- for(const parent of document.querySelectorAll("#page,#page .cards,#page .role-list,#shopView .cards,.devour-reserves")){
+ for(const parent of document.querySelectorAll<HTMLElement>("#page,#page .cards,#page .role-list,#shopView .cards,.devour-reserves")){
    if(parent._pages===parent.firstElementChild&&parent._count===parent.childElementCount)continue;
    const items=[...parent.children].filter(e=>parent.matches(".cards,.role-list")?e.matches(".card,.role-option"):e.matches(".ledger,.devour-option,.devour-reserves>button"));
    splitCollection(parent,items,parent.closest("#shopView")?(globalThis.abyssMobileBuild?6:narrow?2:6):narrow?3:6);
    parent._pages=parent.firstElementChild;parent._count=parent.childElementCount
  }
  // Scale the two in-flow regions together; fixed drag overlays stay in pointer coordinates.
- const regions=[document.querySelector("body>header"),document.querySelector("main")];
- for(const el of regions)el.style.zoom=1;
+ const regions=[document.querySelector<HTMLElement>("body>header"),document.querySelector("main")];
+ for(const el of regions)el.style.zoom="1";
  let factor=1;
  for(let pass=0;pass<4;pass++){
    const bottom=(globalThis.tavernRect?.(regions[1])??regions[1].getBoundingClientRect()).bottom;
    if(bottom<=height)break;
-   factor*=Math.min(.99,(height-4)/bottom);for(const el of regions)el.style.zoom=factor
+   factor*=Math.min(.99,(height-4)/bottom);for(const el of regions)el.style.zoom=String(factor)
  }
- const dialog=document.querySelector("#modal");
- if(dialog.open){dialog.style.zoom=1;const rect=globalThis.tavernRect?.(dialog)??dialog.getBoundingClientRect();dialog.style.zoom=Math.min(1,(height-14)/Math.max(1,rect.height),(width-8)/Math.max(1,rect.width))}
+ const dialog=document.querySelector<HTMLDialogElement>("#modal");
+ if(dialog.open){dialog.style.zoom="1";const rect=globalThis.tavernRect?.(dialog)??dialog.getBoundingClientRect();dialog.style.zoom=String(Math.min(1,(height-14)/Math.max(1,rect.height),(width-8)/Math.max(1,rect.width)))}
 }
 new MutationObserver(records=>{
- if(records.some(r=>!(r.target.closest?.("#inspection,#reveal,.screen-pages,.carried-hero")||
-  globalThis.abyssMobileBuild&&r.target.closest?.("#reels,.hex-slots,.book-rows"))))scheduleFit()
+ if(records.some(r=>!((r.target as Element).closest?.("#inspection,#reveal,.screen-pages,.carried-hero")||
+  globalThis.abyssMobileBuild&&(r.target as Element).closest?.("#reels,.hex-slots,.book-rows"))))scheduleFit()
 }).observe(document.body,{childList:true,subtree:true});
 document.addEventListener("toggle",scheduleFit,true);window.addEventListener("resize",scheduleFit);scheduleFit();

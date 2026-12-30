@@ -205,7 +205,7 @@ function weighted(weights){let v=Math.random()*weights.reduce((a,b)=>a+b,0);retu
 function odds(){let k=Math.min(12,s.level-1);const rare=20+.35*k,epic=7+1.6*k,legendary=.9+.67*k;return [100-rare-epic-legendary,rare,epic,legendary]}
 const level=h=>1+Math.floor(h.xp/2),tier=h=>Math.min(4,Math.floor(level(h)/4)),idOf=h=>h.c*4+h.r,active=()=>s.heroes.filter(h=>h.pos<15),hexN=n=>Number(s.hex.includes(n));
 const firstPromotionLevel=4;
-function canPromote(h){return h!=null&&h.god==null&&h.path==null&&level(h)>=firstPromotionLevel}
+function canPromote(h:Recruit){return h!=null&&h.god==null&&h.path==null&&level(h)>=firstPromotionLevel}
 const promotionStats=[
  [{health:12,armor:2},{attack:2.5,moveRate:.06}],
  [{attack:2,range:1},{attackRate:.06}],
@@ -228,7 +228,7 @@ function promotionEffects(h){
  ];
  return {types,passives};
 }
-const personalGear=[
+const personalGear=([
  ["双月斩刀",150,"攻击 +25%",{atk:25}],
  ["血誓重剑",120,"攻击、生命 +12%",{atk:12,hp:12}],
  ["夜猎弩",140,"攻击 +10% · 攻速 +14%",{atk:10,speed:14}],
@@ -253,7 +253,7 @@ const personalGear=[
  ["夜宴血坠",190,"伤害吸血",{}],
  ["荆棘战甲",200,"受围回血",{}],
  ["隐月鬼面",180,"无人锁定时增伤",{}]
-].map(([name,price,effect,mods])=>({name,price,effect,mods}));
+] as [string,number,string,Record<string,number>][]).map(([name,price,effect,mods])=>({name,price,effect,mods}));
 const gearTraits=[
  "每第 4 次普攻伤害提高 50%。","每第 3 次普攻回复自身 5% 生命。",
  "连续攻击同一目标，从第 3 击起伤害提高 15%。","每 5 秒为生命比例最低的友军恢复 6% 生命。",
@@ -289,13 +289,13 @@ function syncArmory(){
  }
  return bag;
 }
-function gearSlots(h){return h.god!=null?4:mastery(h)===4?3:0}
-function wornGear(h){
+function gearSlots(h:Recruit){return h.god!=null?4:mastery(h)===4?3:0}
+function wornGear(h:Recruit):number[]{
  if(!Array.isArray(h.gear))return [];
  return [...new Set(h.gear.filter(i=>Number.isInteger(i)&&personalGear[i]))].slice(0,gearSlots(h));
 }
 // Owned includes equipped copies. Removing a hero immediately frees its gear.
-function gearOffer(id,h){
+function gearOffer(id:number,h?:Recruit){
  const bag=syncArmory(),item=personalGear[id];
  if(!bag||!Number.isInteger(id)||!item)return null;
  const free=(bag.owned[id]??0)-s.heroes.filter(hero=>wornGear(hero).includes(id)).length;
@@ -323,11 +323,11 @@ function tradeGear(h,id,action){
  }
  save();return true;
 }
-function armoryLabel(h){
+function armoryLabel(h?){
  if(!armoryOpen())return "装备商城 · 英雄 4 级解锁";
  return h&&gearSlots(h)?"个人装备 "+wornGear(h).length+"/"+gearSlots(h):"装备商城";
 }
-const armoryGroups=[
+const armoryGroups:[string,number[]][]=[
  ["机巧",[5,7,10,23]],["强攻",[0,2,17,1]],["坚守",[4,6,9,11]],
  ["成长",[12,14,15,21]],["围攻",[16,19,20,22]],["续航",[13,18,8,3]]
 ];
@@ -416,7 +416,7 @@ function keepSteelLayers(r){
  s.steelWave=s.wave;
 }
 function heroCombatStats(h,path=h.path,rank=path==null?0:tier(h)){
- const stats=baseHeroStats(h,path,rank),items=wornGear(h);
+ const stats:ReturnType<typeof baseHeroStats>&{gearWard?:number;fullSet?:boolean}=baseHeroStats(h,path,rank),items=wornGear(h);
  if(!items.length)return stats;
  const sum=k=>items.reduce((n,id)=>n+(personalGear[id].mods[k]??0),0)/100;
  stats.hp*=1+sum("hp");stats.atk*=1+sum("atk");
@@ -433,7 +433,7 @@ function baseHeroStats(h,path,rank){
   return {hp:combatScale*([215,135,145,185][i]+12*l),atk:combatScale*([18,23,26,24][i]+2.5*l),armor:combatScale*([6,2,2,4][i]+t),range:[1,5,4,3][i],moveRate:1,attackInterval:.95,healRate:1};
  }
  const [healthGrowth,attackGrowth]=promotionGrowth[rank];
- const bonus=path==null?{}:promotionStats[h.c][path]||{};
+ const bonus:StatBonus=path==null?{}:promotionStats[h.c][path]||{};
  const tenacity=tenacityStats(h.bs?.find(skill=>skill.id===16)?.l??0);
  return {
   hp:combatScale*(44+12*h.r+4*l+7*t+(h.c===0?27:0)+(bonus.health??0)*rank)*healthGrowth*(1+tenacity.healthPercent/100),
@@ -455,15 +455,15 @@ const masteryText=[
  ["灯罩：有效治疗为目标附加 18 点护盾","长明：每次有效治疗令施法者获得 12 点护盾"],
  ["引星：对半血以下队友的治疗提高 25%","星渡：有效治疗时，另一名受伤队友回复 30% 攻击力的生命"]
 ];
-function mastery(h){return h?.path!=null?tier(h):0}
-function heroName(h){if(h.god!=null)return pantheon[h.god].name;return names[idOf(h)]}
+function mastery(h:Recruit){return h?.path!=null?tier(h):0}
+function heroName(h:Recruit){if(h.god!=null)return pantheon[h.god].name;return names[idOf(h)]}
 // Promotion changes combat style and insignia, never the recruit's identity.
-function actorKey(h){return h.god!=null?"g"+h.god:"h"+idOf(h)}
+function actorKey(h:Recruit){return h.god!=null?"g"+h.god:"h"+idOf(h)}
 // The preview uses the real hero and current gear, with only the chosen route applied.
-function promotionFigure(h,p,rank=Math.max(1,tier(h))){
+function promotionFigure(h:Recruit,p:number,rank=Math.max(1,tier(h))){
  return {...h,path:p,xp:rank===tier(h)?h.xp:(rank*4-1)*2};
 }
-function portrait(h){return ["actors/"+actorKey(h),8,1,1]}
+function portrait(h):SpriteRef{return ["actors/"+actorKey(h),8,1,1]}
 function place(h){
  if(h.god!=null){
   if(!h.bs)Object.assign(h,divineHero(h.god,h.uid));
@@ -679,7 +679,7 @@ function restock(){
  });
 }
 function quests(){s.choices=[pick([0,1]),pick(s.heroes.some(h=>h.pos===15||h.pos===16)?[2,3,6]:[2,3]),pick(s.wave===1?[5]:[4,5,7])]}
-function questPass(q,r){const rear=r.stats.filter(a=>a.pos>=12);return [active().some(h=>foes().some(f=>f.x===h.pos%3)),s.gold>=5,s.rolls>=2,rear.length>0&&rear.every(a=>a.survived),r.time<=limit()&&r.alive/r.total>=.75,r.alive===r.total,r.stats.some(a=>a.survived&&s.questBench?.includes(a.uid)),r.stats.some(a=>Object.entries(a.skills).some(([i,n])=>owners[i]>=0&&n>=2))][q]}
+function questPass(q:number,r:BattleReport){const rear=r.stats.filter(a=>a.pos>=12);return [active().some(h=>foes().some(f=>f.x===h.pos%3)),s.gold>=5,s.rolls>=2,rear.length>0&&rear.every(a=>a.survived),r.time<=limit()&&r.alive/r.total>=.75,r.alive===r.total,r.stats.some(a=>a.survived&&s.questBench?.includes(a.uid)),r.stats.some(a=>Object.entries<number>(a.skills).some(([i,n])=>owners[i]>=0&&n>=2))][q]}
 function limit(){return s.wave%5?15+Math.min(10,s.wave):30}
 const enemyVariants={
  guard:{name:"铁闩护卫",health:1.3,attack:.85,armor:6},
@@ -687,7 +687,7 @@ const enemyVariants={
  brewer:{name:"独眼酿酒师",health:1.22,attack:1.12},
  summoner:{name:"骨灯领主",health:1.18,attack:1.1}
 };
-function foes(){
+function foes():{x:number;y:number;icon:number;boss?:boolean;variant?:string;shooter?:boolean}[]{
  const wave=s.wave;
  if(wave%5===0){
   const brewer=wave%10===5;
@@ -713,7 +713,7 @@ function freshHex(){
  }
  return ownsHex(reelShiftHex)?pool.slice(0,3):[reelShiftHex,...pool.slice(0,2)];
 }
-function finishBattle(r,afterWin){keepSteelLayers(r);tavernAudio.play(r.win?"win":"loss");r.wave=s.wave;s.report=r;s.phase="report";let win=r.win;if(win){let q=questPass(s.q,r),done=q&&((s.q!==5&&s.q!==7)||s.wave%5===0);r.timePts=Math.max(0,4-Math.ceil(Math.max(0,r.time-limit())/5));r.lifePts=Math.round(4*r.alive/r.total);r.qPts=q?4:0;r.score=r.timePts+r.lifePts+r.qPts;r.reward=done?rewards[s.q]:"悬赏保留";s.ticket++;r.xpGain=r.score+1;s.xp+=r.xpGain;
+function finishBattle(r:BattleReport,afterWin?:()=>void){keepSteelLayers(r);tavernAudio.play(r.win?"win":"loss");r.wave=s.wave;s.report=r;s.phase="report";let win=r.win;if(win){let q=questPass(s.q,r),done=q&&((s.q!==5&&s.q!==7)||s.wave%5===0);r.timePts=Math.max(0,4-Math.ceil(Math.max(0,r.time-limit())/5));r.lifePts=Math.round(4*r.alive/r.total);r.qPts=q?4:0;r.score=r.timePts+r.lifePts+r.qPts;r.reward=done?rewards[s.q]:"悬赏保留";s.ticket++;r.xpGain=r.score+1;s.xp+=r.xpGain;
 while(s.xp>=(s.level===1?11:14+s.level*3)||(s.level===1&&s.wave>=2)){s.xp=Math.max(0,s.xp-(s.level===1?11:14+s.level*3));s.level++}
 if(done){recordChronicle("quests");let q=s.q;s.gold+=[0,3,0,3,0,3,0,2][q];s.ticket+=[1,0,2,1,0,0,2,0][q];s.q=null;if([4,5,7].includes(q))s.pending.push({type:"special"})}
 if(s.wave%5===0){profile.barrel=true;s.bell++;s.pending.push({type:"boss",eq:pick(seq(gears.length).filter(i=>s.wave>=10||prices[i]<20)),ids:freshHex()})}unlockHonors(r);afterWin?.()}save();window.dispatchEvent(new CustomEvent("expedition-result",{detail:r}));draw();report()}

@@ -18,6 +18,7 @@ def main():
     node = shutil.which("node")
     if not node or not (ROOT / "node_modules/vite/bin/vite.js").is_file():
         raise SystemExit("请安装 Node.js 24，在课程目录执行 npm ci。")
+    subprocess.run([node, "node_modules/typescript/bin/tsc", "-p", "engine"], cwd=ROOT, check=True)
     for port in (5188, 8787):
         with socket.socket() as sock:
             if sock.connect_ex(("127.0.0.1", port)) == 0:

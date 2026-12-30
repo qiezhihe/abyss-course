@@ -21,7 +21,7 @@ function buildChronicle(){
  add(0,"survivor","最后一盏灯","仅剩一名英雄存活时获胜，开战至少两人","survivor");
  add(0,"full-party","全阵列席","至少六名英雄出战并全员存活获胜","full-party");
  add(0,"three-captains","三旗同辉","用三位不同领队获得过胜利","captains",[3]);
- for(const [wave,title] of [[15,"第三道封印"],[20,"地窖之下"],[25,"长夜深处"],[30,"深渊回声"],[35,"余烬之门"],[40,"八重首领"]]){
+ for(const [wave,title] of [[15,"第三道封印"],[20,"地窖之下"],[25,"长夜深处"],[30,"深渊回声"],[35,"余烬之门"],[40,"八重首领"]] as const){
   add(0,"boss-"+wave,title,"击败第 "+wave+" 波首领","best",[wave]);
  }
  add(1,"rolls","摇杆常客","累计完成普通摇奖","rolls",[5,25,75,150,300]);

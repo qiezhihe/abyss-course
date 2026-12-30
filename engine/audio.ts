@@ -85,7 +85,7 @@ const tavernAudio = (() => {
   if (!globalThis.abyssMobileBuild) document.addEventListener("pointerdown", () => { if (enabled) sampleFor("tap"); }, {capture:true, once:true});
   document.addEventListener("visibilitychange", () => { if (document.hidden) active.forEach(stop); });
   document.addEventListener("click", event => {
-    if (event.target.closest("button:not(.audio-toggle)")) play("tap");
+    if ((event.target as Element).closest("button:not(.audio-toggle)")) play("tap");
   }, true);
   return {play, button, toggle, setTheme,files:Object.keys(volumes).map(name=>"assets/meowa/"+name+".wav")};
 })();

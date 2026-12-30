@@ -1,1 +1,33 @@
-{"name":"abyss-course","version":"2.0.0","private":true,"type":"module","scripts":{"dev":"vite","test":"vitest run --maxWorkers=1","build":"tsc --noEmit && vite build && esbuild backend/room.ts --bundle --format=esm --outfile=dist/server/room.js","api":"node --env-file-if-exists=.env backend/http.ts"},"dependencies":{"mysql2":"^3.27.0","react":"^19.0.0","react-dom":"^19.0.0","vue":"^3.5.0"},"devDependencies":{"@types/node":"^24.19.5","@types/react":"^19","@types/react-dom":"^19","esbuild":"^0.25.0","fake-indexeddb":"^6.2.9","jsdom":"^26","typescript":"~5.9.3","vite":"^7","vitest":"^4"}}
+{
+  "name": "abyss-course",
+  "version": "2.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "test": "vitest run --maxWorkers=1",
+    "build": "tsc --noEmit && vite build && esbuild backend/room.ts --bundle --format=esm --outfile=dist/server/room.js",
+    "api": "node --env-file-if-exists=.env backend/http.ts",
+    "engine": "tsc -p engine",
+    "predev": "npm run engine",
+    "prebuild": "npm run engine",
+    "pretest": "npm run engine"
+  },
+  "dependencies": {
+    "mysql2": "^3.27.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "vue": "^3.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "esbuild": "^0.25.0",
+    "fake-indexeddb": "^6.2.9",
+    "jsdom": "^26",
+    "typescript": "~5.9.3",
+    "vite": "^7",
+    "vitest": "^4"
+  }
+}
